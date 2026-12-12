@@ -397,7 +397,7 @@ const App: React.FC = () => {
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-5 py-3 rounded-2xl bg-white border border-slate-200 shadow-premium text-sm font-bold text-slate-600 flex items-center gap-3">
           <Loader2 size={16} className="animate-spin text-indigo-600" />
           {`AI 正在按「${getLayout(layout).name}」排版… ${waitSeconds} 秒`}
-          {waitSeconds > 20 && <span className="text-xs font-medium text-slate-400">Studio 上的模型排队一个一个答，最多约 1 分钟</span>}
+          {waitSeconds > 20 && <span className="text-xs font-medium text-slate-400">Studio 上的模型排队一个一个答，忙的时候要 1 到 2 分钟</span>}
         </div>
       )}
 

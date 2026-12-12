@@ -1,32 +1,35 @@
-# NoteSnap - AI 大事件海报生成器 📸✨
+# AI 排版工坊（原 NoteSnap 海报生成器）
 
-> 支持 OpenAI 兼容 API 网关的信息卡片与大事件海报生成工具。将杂乱的文字动态、要闻列表一键转化为极具设计感、适合社交媒体分享的高清长图。
+把文章、新闻清单排成可分享的长图、海报、封面和公众号图文。左边贴原文，中间实时预览，右边选版式、主题和画布。
 
-[![React 19](https://img.shields.io/badge/React-19.2-blue?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.2-646CFF?logo=vite)](https://vitejs.dev/)
-[![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20Compatible-412991)](https://platform.openai.com/docs/api-reference)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+## 功能
 
----
+- **五种版式**（`layouts.ts`）：每种有自己的 AI 排版提示词、不调用模型的「快速排版」规则、默认画布和示例。
+  - 要闻清单：多条新闻一条一行带链接（原来的海报）。
+  - 文章长图：标题、导语、带编号的小标题、金句，杂志式长图；可「复制为公众号排版」（只用行内样式，粘进公众号后台即可）。
+  - 金句卡片：一句话放大配出处，默认 1:1。
+  - 封面大字：大标题加高亮、副标题、要点和 #标签，默认 3:4（小红书）。
+  - 分页图文：用 `---` 分页，一次导出多张，适合轮播。
+- **十五套主题**：原有 8 套，加 IFAI 红、报刊黑白、终端绿、留白、杂志蓝、莫兰迪、午夜墨。每套带纯色值（`palette`），封面、金句和公众号排版用。
+- **画布**：长图、3:4、1:1、9:16；固定比例的画布按 1080 宽导出。
+- **快速排版**：不调用模型、按版式规则整理原文，模型不可用时也能用。
+- 原有的水印、头像署名、「手气不错」AI 主题照旧。
 
-## ✨ 核心特性
+## 排版模型
 
-- 🤖 **AI 智能排版**：输入杂乱的新闻要点、日报或事件更新，AI 自动提炼、排版为规范的 Markdown 结构，并完好保留所有链接与实体加粗。
-- ⚡ **网关模型动态拉取**：支持从 OpenAI 兼容网关的 `/models` 接口加载可用模型，也可在配置文件固定默认模型。
-- 🎨 **丰富预设与设计主题**：提供经典白、柔和渐变、暗黑极简、暖阳琥珀等多种现代设计卡片风格，支持多字体（黑体、衬线、等宽）与边距自由调整。
-- 🔮 **AI 灵感热点与主题生成**：借助 Google Search Grounding 获取实时热点新闻与节日灵感，一键基于主题自动设计专属卡片配色与装饰 Emoji。
-- 💧 **个性化防伪水印**：支持自定义底部昵称、个性头像上传以及防盗用水印平铺，支持调节透明度与间距。
-- 📥 **高清长图一键导出**：基于 `html-to-image` 渲染引擎，多阶段保证字体渲染完整，导出适合小红书、朋友圈、即刻、Twitter 分享的高分辨率无损 PNG 图片。
+默认用 Mac Studio 上的模型入口（`ifai` 仓库 `scripts/llm-gateway/`），模型名 `auto/gemini-4-hydrogen`，由 Studio 本机的 agy（Antigravity 订阅）回答：
 
----
+- 每月成本 0 元（订阅自带额度）。和网站共用 agy 每天的上限（网站入口默认每天 1000 次），一次一个、两次至少隔 30 秒，所以一次排版最多要等约 1 分钟。
+- 没选本地千问：Studio 上的千问是 `qwen4-35b-a3b-dealign`，它的许可只允许新闻流水线用（站长 2026-12-11），被别的程序调用会触发看门狗告警。本地还有 Gemma 4 26B 可选，同样 0 元，留作备选：网关的 `/models` 里有什么，顶部的模型下拉框就能选什么。
+
+调用路径：浏览器只请求同源的 `/api/llm`，由开发服务器（`vite.config.ts`）或 Docker 里的 nginx 转给 `LLM_BASE_URL`，并在服务端加上 `LLM_API_KEY`，密钥不进浏览器。原文放进 `<untrusted_source>` 包裹再交给模型。
 
 ## 🛠️ 技术栈
 
 - **前端框架**：React 19 + TypeScript
 - **构建工具**：Vite 6
 - **样式系统**：Tailwind CSS
-- **AI SDK**：Google Gen AI SDK (`@google/genai`)
+- **模型调用**：OpenAI 兼容接口（fetch），经同源 `/api/llm` 转发
 - **图标库**：Lucide React
 - **Markdown 渲染**：`react-markdown`
 - **图片导出**：`html-to-image`
@@ -55,21 +58,11 @@ npm install
 
 ### 3. 配置环境变量
 
-复制环境变量模版并填入你的 OpenAI 兼容网关配置：
-
 ```bash
 cp .env.example .env
 ```
 
-打开 `.env` 文件，填入从 [Google AI Studio](https://aistudio.google.com/app/apikey) 申请的 API Key：
-
-```env
-VITE_OPENAI_BASE_URL=https://your-api-gateway.example.com/v1
-VITE_OPENAI_API_KEY=你的网关密钥
-VITE_OPENAI_MODEL=gpt-4o-mini
-```
-
-`VITE_OPENAI_BASE_URL` 必须是 API 根地址（通常以 `/v1` 结尾），不要填写 `/chat/completions`。网关需兼容 `/models` 与 `/chat/completions`，并允许浏览器跨域（CORS）。配置项必须使用 `VITE_` 前缀；修改 `.env` 后需要重启 `npm run dev`。
+在 `.env` 里填 `LLM_BASE_URL`（到 `/v1` 为止）和 `LLM_API_KEY`。这两个变量不带 `VITE_` 前缀，只在服务端用。不配也能用「快速排版」。
 
 ### 4. 启动本地开发服务
 
@@ -89,22 +82,18 @@ npm run build
 
 ### 6. 使用 Docker 稳定运行
 
-Docker 镜像采用多阶段构建，最终仅包含 Nginx 和静态产物；Compose 内置容器自动重启和健康检查。首次部署时创建运行时配置文件：
-
 ```bash
-cp docker/runtime-config.example.js docker/runtime-config.js
-# 编辑 docker/runtime-config.js，填写网关地址、浏览器可用的 API Key 与默认模型
+cp .env.example .env   # 填 LLM_BASE_URL、LLM_API_KEY
 docker compose up -d --build
 ```
 
-默认访问地址为 `http://localhost:8080`。可通过 `APP_PORT=3000 docker compose up -d` 修改宿主机端口。运行状态和健康状态可分别查看：
+默认地址 `http://localhost:8080`，健康检查 `/healthz`。nginx 配置在 `docker/templates/default.conf.template`，启动时用环境变量填好模型地址和密钥。
+
+### 7. 检查
 
 ```bash
-docker compose ps
-curl http://localhost:8080/healthz
+npm run check   # 类型检查 + 单元测试 + 构建
 ```
-
-`docker/runtime-config.js` 不会进入镜像或 Git 仓库；修改它后刷新浏览器即可读取新配置，无需重新构建或重启容器。该文件会下发给浏览器，因而只应填写面向浏览器的受限 Key。面向公网的生产环境仍应将 AI 网关调用迁移至后端代理保存密钥。
 
 ---
 
@@ -116,8 +105,9 @@ curl http://localhost:8080/healthz
 │   ├── Editor.tsx       # 左侧文本输入与 Markdown 编辑器
 │   └── PreviewCard.tsx  # 中间卡片实时预览与海报渲染组件
 ├── services/
-│   └── geminiService.ts # OpenAI 兼容网关交互层（流式排版、动态模型列表、热点与主题生成）
+│   └── layoutModel.ts   # 模型调用（经 /api/llm）、模型列表、热点与主题生成
 ├── assets/              # 静态资源文件与默认头像
+├── layouts.ts           # 五种版式：提示词、快速排版规则、画布、示例
 ├── App.tsx              # 应用主界面与全局状态编排
 ├── constants.ts         # 预设主题、兜底模型列表与初始文本
 ├── types.ts             # TypeScript 类型定义
@@ -130,17 +120,10 @@ curl http://localhost:8080/healthz
 
 ---
 
-## 🔒 开源发布与安全说明
+## 🔒 安全说明
 
-1. **绝对不要将 `.env` 提交到公开仓库**：
-   - 项目自带的 `.gitignore` 已配置过滤所有 `.env`、`.env.*` 文件和 `dist/` 构建目录。
-   - 本项目是纯前端应用，`VITE_OPENAI_API_KEY` 会在构建后提供给浏览器。请仅在个人本地使用或受信任的内部环境使用该配置。
-
-2. **生产环境部署建议**：
-   - 不要将带有真实 Key 的纯静态构建产物公开部署。
-   - 面向外部用户部署时，请将网关调用改为由服务端接口代理，并在服务端环境变量中保存 Key。
-
----
+- `.env` 已在 `.gitignore` 里，不要提交。密钥只填在服务端变量 `LLM_API_KEY`，不要放进任何 `VITE_` 变量或 `runtime-config.js`（它们会下发给浏览器）。
+- 旧的 `VITE_OPENAI_BASE_URL` + `VITE_OPENAI_API_KEY`（浏览器直连网关）仍然认，只适合本机自己用。
 
 ## 📄 开源协议
 

@@ -1,13 +1,15 @@
 import { ThemeConfig, ModelOption } from './types';
+import { LAYOUTS } from './layouts';
 
-export const DEFAULT_MODEL_ID = import.meta.env.VITE_OPENAI_MODEL?.trim() || 'gpt-4o-mini';
+// 默认走 Studio 上的 agy（Gemini 4 Hydrogen，订阅额度，0 元）；见 README「排版模型」。
+export const DEFAULT_MODEL_ID = ((typeof window !== 'undefined' ? window.__APP_CONFIG__?.VITE_OPENAI_MODEL : undefined) || import.meta.env.VITE_OPENAI_MODEL)?.trim() || 'auto/gemini-4-hydrogen';
 
 export const FALLBACK_MODELS: ModelOption[] = [
   {
     id: DEFAULT_MODEL_ID,
     name: DEFAULT_MODEL_ID,
     badge: '默认模型',
-    description: '在 .env 的 VITE_OPENAI_MODEL 中配置',
+    description: 'Studio 上的 agy，订阅额度',
     type: 'flash'
   },
 ];
@@ -16,31 +18,7 @@ export const AVAILABLE_MODELS = FALLBACK_MODELS;
 
 export const DEFAULT_AVATAR = null;
 
-export const INITIAL_TEXT = `【一周AI大事12月14日】
-
-1、Google推出顶级语音模型Gemini 2.5 TTS https://aistudio.google.com/
-2、Google上线实时语音互译Gemini 2.5 Audio Google Translate App
-3、Google深度研究接入Gemini 3 Pro https://gemini.google.com/
-4、Google UI设计工具stich接入Gemini 3 https://stitch.withgoogle.com/
-5、Google 画布Mixboard接入小香蕉 https://labs.google.com/mixboard/welcome
-6、智谱推出最强开源手机智能体AutoGLM-Phone-9B https://huggingface.co/zai-org/AutoGLM-Phone-9B
-7、智谱开源数字人直播模型RealVideo https://z.ai/blog/realvideo
-8、Meta推出短剧视频模型OneStory https://zhaochongan.github.io/projects/OneStory/
-9、Meta推出最强开源版客串Saber https://franciszzj.github.io/Saber/
-10、字节发布最强自动驾驶视觉模型UniUGP https://huggingface.co/papers/2512.09864
-11、运动控制视频模型WanMove https://wan-move.github.io/
-12、3D重建视频模型StereoWorld https://ke-xing.github.io/StereoWorld/
-13、AR视频编辑模型EgoEdit https://snap-research.github.io/EgoEdit/
-14、动作捕捉模型MoCapAnything https://animotionlab.github.io/MoCapAnything/
-15、动作复刻模型One to All Animation https://ssj9596.github.io/one-to-all-animation-project/
-16、换脸视频模型LivingSwap https://aim-uofa.github.io/LivingSwap
-17、去反光图像模型WindowSeat https://huggingface.co/spaces/huawei-bayerlab/windowseat-reflection-removal-web
-18、超真实图像模型RealGen https://yejy53.github.io/RealGen/
-19、一步生成图像模型TwinFlow https://zhenglin-cheng.com/twinflow/
-20、Lora模型Qwen Image i2L https://huggingface.co/DiffSynth-Studio/Qwen-Image-i2L
-21、组装式3D生成模型MoCA https://lizhiqi49.github.io/MoCA/
-22、可控3D生成模型SpaceControl https://spacecontrol3d.github.io/
-23、首个AGI模型 https://www.integral.ai/agi`;
+export const INITIAL_TEXT = LAYOUTS[0].sample;
 
 export const THEMES: ThemeConfig[] = [
   {
@@ -55,6 +33,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#0F172A', // Slate 900
     showWatermark: true,
+    palette: { bg: '#F2F4F6', surface: '#FFFFFF', ink: '#0F172A', muted: '#64748B', accent: '#0F172A', border: '#E2E8F0' },
   },
   {
     id: 'caramel-pop',
@@ -68,6 +47,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#5D4037', // Dark Brown
     showWatermark: true,
+    palette: { bg: '#FFDE59', surface: '#FFF8E7', ink: '#3E2723', muted: '#5D4037', accent: '#E65100', border: '#5D4037' },
   },
   {
     id: 'dark-neon',
@@ -81,6 +61,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#818CF8', // Indigo 400
     showWatermark: true,
+    palette: { bg: '#0B1120', surface: '#151E32', ink: '#F8FAFC', muted: '#94A3B8', accent: '#818CF8', border: '#334155' },
   },
   {
     id: 'elegant-paper',
@@ -94,6 +75,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-serif',
     accentColor: '#8C7E6A',
     showWatermark: true,
+    palette: { bg: '#EAE5DA', surface: '#FDFBF7', ink: '#4A4238', muted: '#9C9283', accent: '#8C7E6A', border: '#D6D3C9' },
   },
   {
     id: 'gradient-blue',
@@ -107,6 +89,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#2563EB',
     showWatermark: true,
+    palette: { bg: '#E0E7FF', surface: '#FFFFFF', ink: '#1E3A8A', muted: '#64748B', accent: '#2563EB', border: '#E2E8F0' },
   },
   {
     id: 'soft-gradient',
@@ -120,6 +103,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#0F766E', // A soft teal/green accent
     showWatermark: true,
+    palette: { bg: '#FAF9F5', surface: '#FFFFFF', ink: '#1C2331', muted: '#64748B', accent: '#0F766E', border: '#E2E8F0' },
   },
   {
     id: 'eco-gradient',
@@ -133,6 +117,7 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#059669',
     showWatermark: true,
+    palette: { bg: '#F8F7F3', surface: '#FFFFFF', ink: '#111827', muted: '#6B7280', accent: '#059669', border: '#E5E7EB' },
   },
   {
     id: 'fde-insight',
@@ -146,5 +131,104 @@ export const THEMES: ThemeConfig[] = [
     fontFamily: 'font-sans',
     accentColor: '#047857',
     showWatermark: true,
+    palette: { bg: '#F7F8F3', surface: '#FFFFFF', ink: '#111827', muted: '#6B7280', accent: '#047857', border: '#E5E7EB' },
+  },
+  {
+    id: 'ifai-red',
+    name: 'IFAI 红',
+    bgClass: 'bg-[#DA282A]',
+    containerClass: 'bg-white rounded-[28px] shadow-[0_24px_60px_-20px_rgba(105,0,0,0.55)]',
+    titleClass: 'text-black border-b-2 border-[#DA282A] pb-5 mb-8 font-black tracking-tight',
+    itemClass: 'text-[#48494C] font-medium',
+    linkClass: 'text-[#DA282A] font-mono text-[11px] no-underline bg-[#FBE3E3] px-2 py-0.5 rounded',
+    footerClass: 'border-black/10 text-[#606266]',
+    fontFamily: 'font-sans',
+    accentColor: '#DA282A',
+    showWatermark: true,
+    palette: { bg: '#DA282A', surface: '#FFFFFF', ink: '#000000', muted: '#606266', accent: '#DA282A', border: '#F3D0D0' },
+  },
+  {
+    id: 'newspaper',
+    name: '报刊黑白',
+    bgClass: 'bg-[#E9E5DC]',
+    containerClass: 'bg-[#FBFAF6] border-y-[6px] border-double border-black shadow-none rounded-none',
+    titleClass: 'text-black border-b border-black pb-4 mb-8 font-black tracking-tight text-center font-serif',
+    itemClass: 'text-[#1F1F1F]',
+    linkClass: 'text-[#555] font-mono text-[11px] underline decoration-1 underline-offset-2',
+    footerClass: 'border-black text-[#333]',
+    fontFamily: 'font-serif',
+    accentColor: '#000000',
+    showWatermark: false,
+    palette: { bg: '#E9E5DC', surface: '#FBFAF6', ink: '#111111', muted: '#555555', accent: '#B91C1C', border: '#111111' },
+  },
+  {
+    id: 'terminal',
+    name: '终端绿',
+    bgClass: 'bg-[#050A05]',
+    containerClass: 'bg-[#0A140C] border border-[#1F4D2A] rounded-lg shadow-[0_0_40px_rgba(34,197,94,0.12)]',
+    titleClass: 'text-[#4ADE80] border-b border-dashed border-[#1F4D2A] pb-5 mb-8 font-bold',
+    itemClass: 'text-[#C8F7D4]',
+    linkClass: 'text-[#22C55E] font-mono text-[11px] underline decoration-dotted',
+    footerClass: 'border-[#1F4D2A] text-[#4ADE80]/70',
+    fontFamily: 'font-mono',
+    accentColor: '#4ADE80',
+    showWatermark: false,
+    palette: { bg: '#050A05', surface: '#0A140C', ink: '#C8F7D4', muted: '#6EBF85', accent: '#4ADE80', border: '#1F4D2A' },
+  },
+  {
+    id: 'zen-white',
+    name: '留白',
+    bgClass: 'bg-[#F7F6F2]',
+    containerClass: 'bg-[#F7F6F2] shadow-none border-0',
+    titleClass: 'text-[#222] pb-6 mb-10 font-medium tracking-[0.08em] border-b border-[#222]/10',
+    itemClass: 'text-[#444] font-light tracking-wide',
+    linkClass: 'text-[#999] font-sans text-[11px] no-underline',
+    footerClass: 'border-[#222]/10 text-[#999] font-normal',
+    fontFamily: 'font-serif',
+    accentColor: '#B4532A',
+    showWatermark: false,
+    palette: { bg: '#F7F6F2', surface: '#F7F6F2', ink: '#222222', muted: '#999999', accent: '#B4532A', border: '#E3E1DA' },
+  },
+  {
+    id: 'magazine-blue',
+    name: '杂志蓝',
+    bgClass: 'bg-[#1240E0]',
+    containerClass: 'bg-white rounded-none shadow-[12px_12px_0_0_#0A1A66]',
+    titleClass: 'text-[#0A1A66] border-b-4 border-[#1240E0] pb-5 mb-8 font-black tracking-tight',
+    itemClass: 'text-[#1E293B]',
+    linkClass: 'text-[#1240E0] font-mono text-[11px] no-underline border-b border-[#1240E0]/30',
+    footerClass: 'border-[#0A1A66]/15 text-[#475569]',
+    fontFamily: 'font-sans',
+    accentColor: '#1240E0',
+    showWatermark: false,
+    palette: { bg: '#1240E0', surface: '#FFFFFF', ink: '#0A1A66', muted: '#475569', accent: '#1240E0', border: '#DCE4FF' },
+  },
+  {
+    id: 'morandi',
+    name: '莫兰迪',
+    bgClass: 'bg-gradient-to-b from-[#C9B8A8] to-[#A9B4A4]',
+    containerClass: 'bg-[#F3EFEA] rounded-[20px] shadow-[0_16px_40px_-18px_rgba(60,50,40,0.45)]',
+    titleClass: 'text-[#4E4038] border-b border-[#4E4038]/15 pb-5 mb-8 font-bold tracking-tight',
+    itemClass: 'text-[#5E534C]',
+    linkClass: 'text-[#7A8C76] font-mono text-[11px] no-underline bg-[#E3E8DF] px-2 py-0.5 rounded-full',
+    footerClass: 'border-[#4E4038]/15 text-[#8A7D73]',
+    fontFamily: 'font-sans',
+    accentColor: '#8C6E5D',
+    showWatermark: false,
+    palette: { bg: '#C9B8A8', surface: '#F3EFEA', ink: '#4E4038', muted: '#8A7D73', accent: '#8C6E5D', border: '#DDD4CB' },
+  },
+  {
+    id: 'midnight-gold',
+    name: '午夜墨',
+    bgClass: 'bg-[#14161B]',
+    containerClass: 'bg-[#1C1F26] rounded-2xl border border-white/5 shadow-2xl',
+    titleClass: 'text-[#F5F1E8] border-b border-white/10 pb-5 mb-8 font-bold tracking-tight',
+    itemClass: 'text-[#C9C5BC]',
+    linkClass: 'text-[#E8B04A] font-mono text-[11px] no-underline',
+    footerClass: 'border-white/10 text-[#8E8A82]',
+    fontFamily: 'font-serif',
+    accentColor: '#E8B04A',
+    showWatermark: false,
+    palette: { bg: '#14161B', surface: '#1C1F26', ink: '#F5F1E8', muted: '#8E8A82', accent: '#E8B04A', border: '#2C3039' },
   }
 ];

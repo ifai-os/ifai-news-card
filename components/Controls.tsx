@@ -1,9 +1,15 @@
 import React, { useRef } from 'react';
 import { ThemeConfig, WatermarkSettings } from '../types';
 import { THEMES } from '../constants';
-import { Smartphone, Monitor, Loader2, Check, ImagePlus, X, Settings2, Palette, ShieldCheck, MonitorDown, Dices, Sparkles } from 'lucide-react';
+import { CANVASES, CanvasId, LAYOUTS, LayoutMode } from '../layouts';
+import { Smartphone, Monitor, Loader2, Check, ImagePlus, X, Settings2, Palette, ShieldCheck, MonitorDown, Dices, Sparkles, LayoutTemplate, ClipboardCopy } from 'lucide-react';
 
 interface ControlsProps {
+  layout: LayoutMode;
+  setLayout: (layout: LayoutMode) => void;
+  canvas: CanvasId;
+  setCanvas: (canvas: CanvasId) => void;
+  onCopyWechat?: () => void;
   currentTheme: ThemeConfig;
   setTheme: (theme: ThemeConfig) => void;
   customThemes: ThemeConfig[];
@@ -26,6 +32,11 @@ interface ControlsProps {
 }
 
 export const Controls: React.FC<ControlsProps> = ({ 
+  layout,
+  setLayout,
+  canvas,
+  setCanvas,
+  onCopyWechat,
   currentTheme, 
   setTheme, 
   customThemes,
@@ -90,6 +101,36 @@ export const Controls: React.FC<ControlsProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-10 custom-scrollbar">
+
+            <section>
+              <SectionHeader icon={LayoutTemplate} title="版式" />
+              <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="版式">
+                {LAYOUTS.map((l) => {
+                  const active = l.id === layout;
+                  return (
+                    <button
+                      key={l.id}
+                      role="radio"
+                      aria-checked={active}
+                      data-layout={l.id}
+                      onClick={() => setLayout(l.id)}
+                      className={`text-left px-4 py-3 rounded-xl border transition-all ${active ? 'border-indigo-600 bg-indigo-50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'}`}
+                    >
+                      <span className={`block text-sm font-black ${active ? 'text-indigo-700' : 'text-slate-800'}`}>{l.name}</span>
+                      <span className="block text-[11px] font-medium text-slate-500 mt-0.5">{l.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {layout === 'article' && onCopyWechat && (
+                <button
+                  onClick={onCopyWechat}
+                  className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-black hover:bg-emerald-100 transition-colors"
+                >
+                  <ClipboardCopy size={14} /> 复制为公众号排版
+                </button>
+              )}
+            </section>
             
             <section>
               <SectionHeader 
@@ -144,23 +185,24 @@ export const Controls: React.FC<ControlsProps> = ({
             </section>
 
             <section className="space-y-6">
-                <SectionHeader icon={Smartphone} title="布局尺寸" />
+                <SectionHeader icon={Smartphone} title="画布尺寸" />
                 
-                <div className="flex bg-slate-100 p-1 rounded-2xl mb-6">
-                  <button
-                    onClick={() => { setWidth(390); setScale(1.15); }}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${width === 390 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                  >
-                    <Smartphone size={14} strokeWidth={2.5} /> 适配手机
-                  </button>
-                  <button
-                    onClick={() => { setWidth(600); setScale(1.0); }}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${width === 600 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                  >
-                    <Monitor size={14} strokeWidth={2.5} /> 宽屏展示
-                  </button>
+                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-2xl mb-2" role="radiogroup" aria-label="画布">
+                  {CANVASES.map((c) => (
+                    <button
+                      key={c.id}
+                      role="radio"
+                      aria-checked={canvas === c.id}
+                      onClick={() => setCanvas(c.id)}
+                      title={`导出 ${c.exportSize}`}
+                      className={`py-2 rounded-xl text-[10px] font-black transition-all ${canvas === c.id ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+                    >
+                      {c.name.split(' ')[0]}
+                    </button>
+                  ))}
                 </div>
-                
+                <p className="text-[10px] font-bold text-slate-400 mb-6">导出尺寸：{CANVASES.find((c) => c.id === canvas)?.exportSize}</p>
+
                 <div className="space-y-5">
                     <div>
                         <Label value={`${width}px`}>卡片宽度</Label>

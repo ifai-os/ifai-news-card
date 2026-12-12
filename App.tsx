@@ -2,7 +2,10 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { toPng } from 'html-to-image';
 import { INITIAL_TEXT, THEMES, DEFAULT_AVATAR, FALLBACK_MODELS, DEFAULT_MODEL_ID } from './constants';
 import { ThemeConfig, WatermarkSettings, ModelOption } from './types';
-import { optimizeContentWithGeminiStream, AIStyleType, getTrendingTopics, generateThemeFromTopic, fetchAvailableModels } from './services/geminiService';
+import { layoutWithModel, getTrendingTopics, generateThemeFromTopic, fetchAvailableModels } from './services/layoutModel';
+import { CanvasId, LayoutMode, getLayout, isSampleText, quickFormat, splitPages } from './layouts';
+import { wechatHtml, copyWechatHtml } from './components/wechatHtml';
+import { paletteOf } from './components/PreviewCard';
 import { Editor } from './components/Editor';
 import { PreviewCard } from './components/PreviewCard';
 import { Controls } from './components/Controls';
@@ -17,11 +20,15 @@ const App: React.FC = () => {
   const [scale, setScale] = useState<number>(1.15);
   const [lineHeight, setLineHeight] = useState<number>(1.6);
   const [width, setWidth] = useState<number>(550);
+  const [layout, setLayoutState] = useState<LayoutMode>('list');
+  const [canvas, setCanvas] = useState<CanvasId>('auto');
+  const [notice, setNotice] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
+  const [waitSeconds, setWaitSeconds] = useState(0);
   const [footerText, setFooterText] = useState<string>("产品君");
   const [avatarImage, setAvatarImage] = useState<string | null>(DEFAULT_AVATAR);
   
   const [watermarkSettings, setWatermarkSettings] = useState<WatermarkSettings>({
-    show: true,
+    show: false,
     size: 20,
     gap: 80,
     opacity: 0.08
@@ -74,27 +81,65 @@ const App: React.FC = () => {
     loadServerModels();
   }, [loadServerModels]);
 
-  const previewRef = useRef<HTMLDivElement>(null);
+  const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const pages = splitPages(layout, content);
+
+  // 换版式时带上它的画布和宽度；编辑区还是示例文字（或空）就换成新版式的示例。
+  const setLayout = (next: LayoutMode) => {
+    const def = getLayout(next);
+    setLayoutState(next);
+    setCanvas(def.canvas);
+    setWidth(def.width);
+    if (!content.trim() || isSampleText(content)) {
+      // 文章示例是原文：先按规则排一遍，预览一打开就是排好的样子；AI 排版会在这基础上重排。
+      setContent(next === 'article' ? quickFormat('article', def.sample) : def.sample);
+      setHasOptimized(next !== 'list');
+    }
+  };
+
+  useEffect(() => {
+    if (!isOptimizing) return;
+    setWaitSeconds(0);
+    const timer = window.setInterval(() => setWaitSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [isOptimizing]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), notice.kind === 'error' ? 9000 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const handleQuickFormat = () => {
+    setContent(quickFormat(layout, content || getLayout(layout).sample));
+    setHasOptimized(true);
+    setNotice({ kind: 'info', text: `已按「${getLayout(layout).name}」规则整理（没有调用模型）。` });
+  };
+
+  const handleCopyWechat = async () => {
+    try {
+      await copyWechatHtml(wechatHtml(content, paletteOf(theme)), content);
+      setNotice({ kind: 'info', text: '已复制。打开公众号后台的编辑器，直接粘贴即可。' });
+    } catch {
+      setNotice({ kind: 'error', text: '浏览器不让写剪贴板，请换用 Chrome 或在独立页面打开。' });
+    }
+  };
 
   const handleEditorChange = (newContent: string) => {
     setContent(newContent);
     setHasOptimized(false);
   };
 
-  const handleOptimize = async (style: AIStyleType) => {
+  const handleOptimize = async () => {
     setShowOptWarning(false);
     setIsOptimizing(true);
-    const sourceText = content || INITIAL_TEXT;
-    let streamText = "";
+    const sourceText = content || getLayout(layout).sample;
     try {
-      await optimizeContentWithGeminiStream(sourceText, (chunk) => {
-        streamText += chunk;
-        setContent(streamText);
-      }, style, selectedModel);
+      setContent(await layoutWithModel(layout, sourceText, selectedModel));
       setHasOptimized(true);
     } catch (error: any) {
       console.error(error);
-      alert(error?.message || "AI 优化失败，请检查 API Key 配置或稍后重试。");
+      setNotice({ kind: 'error', text: error?.message || 'AI 排版失败，请稍后重试，或先用「快速排版」。' });
     } finally {
       setIsOptimizing(false);
     }
@@ -132,7 +177,7 @@ const App: React.FC = () => {
       setPreviewDecorations(result.decorations);
     } catch (e) {
       console.error(e);
-      alert("生成主题失败，请重试。");
+      setNotice({ kind: 'error', text: '生成主题失败，请重试。' });
     } finally {
       setIsGeneratingTheme(false);
     }
@@ -154,23 +199,29 @@ const App: React.FC = () => {
   };
 
   const performDownload = async () => {
-    if (previewRef.current === null) return;
+    const nodes = pageRefs.current.slice(0, pages.length).filter((n): n is HTMLDivElement => Boolean(n));
+    if (nodes.length === 0) return;
     setDownloadPhase('fonts');
     try {
       await document.fonts.ready;
       setDownloadPhase('rendering');
-      const dataUrl = await toPng(previewRef.current, { 
-        cacheBust: true,
-        pixelRatio: 4, 
-        backgroundColor: theme.bgClass.startsWith('bg-[') ? theme.bgClass.match(/\[(.*?)\]/)?.[1] : '#ffffff',
-      });
-      const link = document.createElement('a');
-      link.download = `NoteSnap-${Date.now()}.png`;
-      link.href = dataUrl;
-      link.click();
+      const stamp = Date.now();
+      for (const [i, node] of nodes.entries()) {
+        // 固定比例的画布按 1080 宽导出；长图按 4 倍。
+        const pixelRatio = canvas === 'auto' ? 4 : 1080 / width;
+        const dataUrl = await toPng(node, {
+          cacheBust: true,
+          pixelRatio,
+          backgroundColor: paletteOf(theme).bg,
+        });
+        const link = document.createElement('a');
+        link.download = `${getLayout(layout).name}-${stamp}${nodes.length > 1 ? `-${i + 1}` : ''}.png`;
+        link.href = dataUrl;
+        link.click();
+      }
     } catch (err) {
       console.error('Download failed:', err);
-      alert('生成图片失败，请重试。');
+      setNotice({ kind: 'error', text: '生成图片失败，请重试。' });
     } finally {
       setDownloadPhase('idle');
     }
@@ -227,8 +278,8 @@ const App: React.FC = () => {
               <Sparkles size={20} fill="currentColor" />
             </div>
             <div>
-              <h1 className="text-base font-black tracking-tight text-slate-900">AI 大事件海报生成器</h1>
-              <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] -mt-1">Creative Card Studio</p>
+              <h1 className="text-base font-black tracking-tight text-slate-900">AI 排版工坊</h1>
+              <p className="text-[10px] font-bold text-slate-400 -mt-0.5">文章排版 · 海报 · 封面</p>
             </div>
           </div>
           <div className="flex items-center gap-6">
@@ -262,9 +313,7 @@ const App: React.FC = () => {
                   <RefreshCw size={11} className={isLoadingModels ? 'animate-spin text-indigo-600' : ''} />
                 </button>
              </div>
-             <a href="https://github.com" target="_blank" className="text-slate-400 hover:text-slate-900 transition-colors">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-             </a>
+
           </div>
         </div>
       </header>
@@ -275,6 +324,8 @@ const App: React.FC = () => {
               content={content} 
               onChange={handleEditorChange} 
               onOptimize={handleOptimize}
+              onQuickFormat={handleQuickFormat}
+              layoutName={getLayout(layout).name}
               isOptimizing={isOptimizing}
               selectedModel={selectedModel}
               models={models}
@@ -284,24 +335,36 @@ const App: React.FC = () => {
         <div className="flex-1 relative overflow-hidden flex flex-col">
            <div className="absolute inset-0 pattern-grid opacity-100 pointer-events-none"></div>
            <div className="w-full h-full overflow-auto flex p-12 items-start justify-center custom-scrollbar">
-              <div className="flex-shrink-0 shadow-premium rounded-xl overflow-hidden bg-white ring-8 ring-white/10">
-                  <PreviewCard 
-                    ref={previewRef}
-                    content={content}
-                    theme={theme}
-                    scale={scale}
-                    width={width}
-                    lineHeight={lineHeight}
-                    footerText={footerText}
-                    watermarkSettings={watermarkSettings}
-                    avatarImage={avatarImage}
-                  />
+              <div className="flex flex-col gap-8">
+                {pages.map((pageText, i) => (
+                  <div key={i} className="flex-shrink-0 shadow-premium rounded-xl overflow-hidden bg-white ring-8 ring-white/10">
+                    <PreviewCard
+                      ref={(node) => { pageRefs.current[i] = node; }}
+                      content={pageText}
+                      theme={theme}
+                      scale={scale}
+                      width={width}
+                      lineHeight={lineHeight}
+                      footerText={footerText}
+                      watermarkSettings={watermarkSettings}
+                      avatarImage={avatarImage}
+                      layout={layout}
+                      canvas={canvas}
+                      page={{ index: i, total: pages.length }}
+                    />
+                  </div>
+                ))}
               </div>
            </div>
         </div>
 
         <div className="w-[340px] flex-shrink-0 z-10">
              <Controls 
+                layout={layout}
+                setLayout={setLayout}
+                canvas={canvas}
+                setCanvas={setCanvas}
+                onCopyWechat={handleCopyWechat}
                 currentTheme={theme} 
                 setTheme={setTheme}
                 customThemes={customThemes}
@@ -325,6 +388,19 @@ const App: React.FC = () => {
         </div>
       </main>
       
+      {notice && (
+        <div role="status" className={`fixed top-20 left-1/2 -translate-x-1/2 z-[120] max-w-xl px-5 py-3 rounded-2xl shadow-premium text-sm font-bold ${notice.kind === 'error' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-900 text-white'}`}>
+          {notice.text}
+        </div>
+      )}
+      {isOptimizing && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-5 py-3 rounded-2xl bg-white border border-slate-200 shadow-premium text-sm font-bold text-slate-600 flex items-center gap-3">
+          <Loader2 size={16} className="animate-spin text-indigo-600" />
+          {`AI 正在按「${getLayout(layout).name}」排版… ${waitSeconds} 秒`}
+          {waitSeconds > 20 && <span className="text-xs font-medium text-slate-400">Studio 上的模型排队一个一个答，最多约 1 分钟</span>}
+        </div>
+      )}
+
       {/* Modals */}
       <Modal 
         isOpen={showOptWarning}
@@ -333,7 +409,7 @@ const App: React.FC = () => {
         icon={AlertTriangle}
         actions={
           <>
-            <button onClick={() => handleOptimize('standard')} className="w-full py-4 bg-indigo-600 text-white rounded-[1.25rem] font-black text-sm shadow-soft hover:bg-indigo-700 transition-all">一键 AI 智能排版</button>
+            <button onClick={() => handleOptimize()} className="w-full py-4 bg-indigo-600 text-white rounded-[1.25rem] font-black text-sm shadow-soft hover:bg-indigo-700 transition-all">一键 AI 排版</button>
             <button onClick={() => { setShowOptWarning(false); !avatarImage ? setShowAvatarWarning(true) : performDownload(); }} className="w-full py-3 text-slate-400 font-bold text-sm hover:text-slate-600">跳过，直接导出</button>
           </>
         }

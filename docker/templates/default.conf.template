@@ -19,6 +19,18 @@ server {
         try_files $uri =404;
     }
 
+    # 排版模型：转给 LLM_BASE_URL，并在这里加上 LLM_API_KEY（官方 nginx 镜像启动时用环境变量填好这两个值）。
+    # 密钥只在容器里，不下发给浏览器。
+    location /api/llm/ {
+        proxy_pass ${LLM_BASE_URL}/;
+        proxy_set_header Authorization "Bearer ${LLM_API_KEY}";
+        proxy_set_header Host $proxy_host;
+        proxy_ssl_server_name on;
+        proxy_read_timeout 180s;
+        proxy_buffering off;
+        client_max_body_size 1m;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
         add_header Cache-Control "no-cache" always;

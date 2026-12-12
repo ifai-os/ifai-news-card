@@ -1,22 +1,23 @@
 import React from 'react';
-import { Hash, Sparkles, FileText, Loader2, WrapText } from 'lucide-react';
-import { AIStyleType } from '../services/geminiService';
+import { Hash, Sparkles, FileText, Loader2, WrapText, Wand2 } from 'lucide-react';
 import { AVAILABLE_MODELS } from '../constants';
 import { ModelOption } from '../types';
 
 interface EditorProps {
   content: string;
   onChange: (value: string) => void;
-  onOptimize: (style: AIStyleType) => void;
+  onOptimize: () => void;
+  onQuickFormat: () => void;
+  layoutName: string;
   isOptimizing: boolean;
   selectedModel?: string;
   models?: ModelOption[];
 }
 
-export const Editor: React.FC<EditorProps> = ({ content, onChange, onOptimize, isOptimizing, selectedModel, models }) => {
+export const Editor: React.FC<EditorProps> = ({ content, onChange, onOptimize, onQuickFormat, layoutName, isOptimizing, selectedModel, models }) => {
   const modelList = models && models.length > 0 ? models : AVAILABLE_MODELS;
   const activeModel = modelList.find(m => m.id === selectedModel);
-  const modelDisplayName = activeModel ? activeModel.name : (selectedModel || 'Gemini Flash (Latest)');
+  const modelDisplayName = activeModel ? activeModel.name : (selectedModel || '默认模型');
 
   const handleFormatUrls = () => {
     const newContent = content.replace(/([^\n])\s+(https?:\/\/[^\s]+)/g, "$1\n$2");
@@ -48,9 +49,19 @@ export const Editor: React.FC<EditorProps> = ({ content, onChange, onOptimize, i
             </button>
             <button
                 type="button"
-                onClick={() => onOptimize('standard')}
+                onClick={onQuickFormat}
                 disabled={isOptimizing}
-                title={`当前模型: ${modelDisplayName} (点击执行 AI 智能排版)`}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 transition-all disabled:opacity-40"
+                title={`不调用模型，按「${layoutName}」的规则整理`}
+            >
+                <Wand2 size={14} />
+                <span>快速排版</span>
+            </button>
+            <button
+                type="button"
+                onClick={onOptimize}
+                disabled={isOptimizing}
+                title={`当前模型: ${modelDisplayName} （按「${layoutName}」版式 AI 排版）`}
                 className={`
                     flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm select-none
                     ${isOptimizing 
@@ -64,7 +75,7 @@ export const Editor: React.FC<EditorProps> = ({ content, onChange, onOptimize, i
                 ) : (
                     <Sparkles size={14} className="text-indigo-200" />
                 )}
-                <span>{isOptimizing ? '优化中...' : 'AI 智能排版'}</span>
+                <span>{isOptimizing ? '排版中…' : 'AI 排版'}</span>
             </button>
          </div>
       </div>
@@ -73,7 +84,7 @@ export const Editor: React.FC<EditorProps> = ({ content, onChange, onOptimize, i
       <div className="flex-1 relative overflow-hidden">
         <textarea
           className="absolute inset-0 w-full h-full p-8 resize-none outline-none text-slate-700 font-mono text-sm leading-relaxed placeholder:text-slate-300 bg-transparent selection:bg-indigo-100 selection:text-indigo-900 scroll-p-8 custom-scrollbar"
-          placeholder="在此输入内容...&#10;&#10;支持 Markdown 语法。&#10;点击右上角 AI 按钮可自动美化排版。"
+          placeholder="在此输入内容...&#10;&#10;支持 Markdown 语法。&#10;贴进文章、新闻或要点，点右上角「AI 排版」按当前版式整理。"
           value={content}
           onChange={(e) => onChange(e.target.value)}
           spellCheck={false}

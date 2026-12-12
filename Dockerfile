@@ -8,7 +8,9 @@ COPY . ./
 RUN npm run build
 
 FROM nginx:1.27-alpine AS production
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# 官方镜像启动时把 templates 里的 ${LLM_BASE_URL}、${LLM_API_KEY} 换成环境变量，写到 conf.d。
+COPY docker/templates /etc/nginx/templates
+ENV NGINX_ENVSUBST_FILTER=^LLM_
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

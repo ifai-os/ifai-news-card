@@ -16,3 +16,13 @@ describe('readCompletionText', () => {
     expect(() => readCompletionText('{"error":{"message":"quota"}}')).toThrow('quota');
   });
 });
+
+import { isRestrictedModel } from '../services/layoutModel';
+
+describe('isRestrictedModel', () => {
+  it('hides the pipeline-only dealign Qwen and keeps the rest', () => {
+    expect(isRestrictedModel('llama/qwen4-35b-a3b-dealign:Q4_K_M')).toBe(true);
+    expect(isRestrictedModel('auto/gemini-4-hydrogen')).toBe(false);
+    expect(isRestrictedModel('llama/gemma-4-26b')).toBe(false);
+  });
+});

@@ -76,7 +76,7 @@ ${COMMON_RULES}`,
 - Split the body into 2-5 sections, each with a short H2 heading that states the section's point.
 - Keep paragraphs short (at most 4 sentences). Keep the author's wording; you may only cut filler words.
 - Bold at most two key phrases per section.
-- If the source has a striking sentence, repeat it once as a blockquote between sections (a pull quote).
+- If the source has a striking sentence, you may lift it out as one blockquote between sections (a pull quote). Then remove that sentence from its paragraph, so it does not appear twice.
 - Lists in the source stay lists.
 ${COMMON_RULES}`,
     sample: `为什么小模型开始在手机上跑起来了

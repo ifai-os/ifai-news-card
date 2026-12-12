@@ -35,6 +35,9 @@ const gatewayFetch = async (path: string, init: RequestInit = {}) => {
   return response;
 };
 
+/** 不许别的程序调用的模型。 */
+export const isRestrictedModel = (id: string) => /dealign/i.test(id);
+
 const getModelType = (model: string): ModelOption['type'] => {
   const lower = model.toLowerCase();
   if (lower.includes('mini') || lower.includes('nano') || lower.includes('lite') || lower.includes('gemma')) return 'lite';
@@ -49,6 +52,8 @@ export const fetchAvailableModels = async (): Promise<ModelOption[]> => {
     const payload = await response.json() as { data?: Array<{ id?: string; owned_by?: string }> };
     const models = (payload.data || [])
       .filter((model): model is { id: string; owned_by?: string } => Boolean(model.id))
+      // dealign 版千问的许可只允许新闻流水线用（站长 2026-12-11），这里不列出来。
+      .filter((model) => !isRestrictedModel(model.id))
       .map((model) => ({
         id: model.id, name: model.id,
         badge: model.id === DEFAULT_MODEL_ID ? '默认模型' : '可用',

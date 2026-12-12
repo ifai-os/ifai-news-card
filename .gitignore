@@ -34,3 +34,6 @@ docker/runtime-config.js
 *.njsproj
 *.sln
 *.sw?
+
+# 本机实测的模型输出
+data/
